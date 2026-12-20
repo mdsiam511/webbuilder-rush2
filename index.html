@@ -12,9 +12,8 @@
     <header class="navbar">
         <div class="logo">⚡ WebBuilder<span>.RUSH</span></div>
         <div class="nav-right">
-            <span id="limit-badge" class="badge"><i class="fa-solid fa-bolt"></i> 2 Free/Day Left</span>
+            <span id="limit-badge" class="badge"><i class="fa-solid fa-bolt"></i> Sign in (2 Free/Day)</span>
             <button id="upgrade-btn" class="btn-pro"><i class="fa-solid fa-crown"></i> Go Rush VIP</button>
-            <button id="key-modal-btn" class="btn-secondary" title="Set Gemini API Key"><i class="fa-solid fa-key"></i> API Key</button>
             <button id="admin-btn" class="btn-secondary hidden"><i class="fa-solid fa-user-shield"></i> Admin</button>
             <button id="auth-btn" class="btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Sign In</button>
         </div>
@@ -113,21 +112,6 @@
             <span class="close-modal" onclick="closeModal('admin-modal')">&times;</span>
             <h2>🛠️ Admin Payment Approvals</h2>
             <div id="payment-list">অনুরোধসমূহ লোড হচ্ছে...</div>
-        </div>
-    </div>
-
-    <!-- API Key Settings Modal -->
-    <div id="key-modal" class="modal hidden">
-        <div class="modal-box">
-            <span class="close-modal" onclick="closeModal('key-modal')">&times;</span>
-            <h2><i class="fa-solid fa-key"></i> Gemini API Key সেটআপ</h2>
-            <p style="font-size: 0.85rem; color: #94a3b8; line-height: 1.4;">
-                ওয়েবসাইট জেনারেট করতে আপনার <strong>Google Gemini API Key</strong> প্রয়োজন।<br/>
-                👉 <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: #38bdf8; font-weight: bold; text-decoration: underline;">এখানে ক্লিক করে Google AI Studio থেকে ১-ক্লিকে ফ্রি API Key নিন</a>
-            </p>
-            <input type="password" id="custom-api-key" placeholder="AIzaSy..." style="margin-top: 10px;" />
-            <button id="save-key-btn" class="btn-generate"><i class="fa-solid fa-floppy-disk"></i> API Key সেভ করুন</button>
-            <button id="remove-key-btn" class="btn-secondary" style="margin-top: 6px;"><i class="fa-solid fa-trash"></i> Key মুছে ফেলুন</button>
         </div>
     </div>
 

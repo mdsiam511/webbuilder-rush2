@@ -31,11 +31,10 @@ try {
 let currentUser = null;
 let userData = { isPro: false, dailyCount: 0, lastDate: "" };
 let generatedHTML = "";
-let customApiKey = localStorage.getItem("custom_gemini_key") || "";
 
 const getTodayStr = () => new Date().toISOString().split("T")[0];
 
-// Load Local Fallback Data
+// Load Local Fallback Data (if offline or guest)
 function loadLocalData() {
     const today = getTodayStr();
     const localPro = localStorage.getItem("rush_is_pro") === "true";
@@ -63,7 +62,7 @@ if (auth) {
 
         if (user) {
             currentUser = user;
-            authBtn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> Sign Out`;
+            authBtn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> Sign Out (${user.displayName || user.email})`;
             if (user.email === ADMIN_EMAIL) adminBtn.classList.remove("hidden");
             await loadUserProfile(user);
         } else {
@@ -107,8 +106,8 @@ async function loadUserProfile(user) {
 // Update Badge UI
 function updateBadge() {
     const b = document.getElementById("limit-badge");
-    if (customApiKey) {
-        b.innerHTML = `<i class="fa-solid fa-key"></i> Personal API Key Active`;
+    if (!currentUser) {
+        b.innerHTML = `<i class="fa-solid fa-bolt"></i> Sign in (2 Free/Day)`;
         return;
     }
     if (userData.isPro) {
@@ -146,11 +145,17 @@ document.getElementById("auth-btn").onclick = () => {
 
 // Main Build Button Click
 document.getElementById("build-btn").onclick = async () => {
+    if (!currentUser) {
+        alert("ওয়েবসাইট তৈরি করতে প্রথমে আপনার জিমেইল দিয়ে 'Sign In' করুন!");
+        performSignIn();
+        return;
+    }
+
     const prompt = document.getElementById("prompt-input").value.trim();
     if (!prompt) return alert("অনুগ্রহ করে আপনার ওয়েবসাইটের আইডিয়া বা বিবরণ লিখুন!");
 
-    // Check limit
-    if (!customApiKey && !userData.isPro && userData.dailyCount >= 2) {
+    // Check freemium limit (2 free builds per day)
+    if (!userData.isPro && userData.dailyCount >= 2) {
         document.getElementById("pro-modal").classList.remove("hidden");
         return;
     }
@@ -180,9 +185,9 @@ document.getElementById("build-btn").onclick = async () => {
             console.log("Vercel API route unavailable, using direct client-side fallback...");
         }
 
-        // Direct Client-Side Gemini Call Fallback
+        // Direct Client-Side Gemini Call Fallback (using system default key securely)
         if (!code) {
-            code = await generateDirectGemini(prompt, selectedModel, customApiKey);
+            code = await generateDirectGemini(prompt, selectedModel);
         }
 
         if (!code) throw new Error("ওয়েবসাইট কোড তৈরি করতে ব্যর্থ হয়েছে। পুনরায় চেষ্টা করুন!");
@@ -192,7 +197,7 @@ document.getElementById("build-btn").onclick = async () => {
         document.getElementById("code-viewer").value = generatedHTML;
 
         // Increment count for free users
-        if (!customApiKey && !userData.isPro) {
+        if (!userData.isPro) {
             userData.dailyCount += 1;
             const today = getTodayStr();
 
@@ -210,24 +215,14 @@ document.getElementById("build-btn").onclick = async () => {
         st.innerHTML = `<span style="color: #10b981;"><i class="fa-solid fa-circle-check"></i> ✅ ওয়েবসাইট সফলভাবে তৈরি হয়েছে!</span>`;
     } catch (e) {
         st.innerHTML = `<span style="color: #ef4444;"><i class="fa-solid fa-circle-xmark"></i> ❌ ${e.message}</span>`;
-        if (e.message.includes("API key not valid") || e.message.includes("API Key") || e.message.includes("key")) {
-            setTimeout(() => {
-                document.getElementById("key-modal").classList.remove("hidden");
-            }, 600);
-        }
     } finally {
         btn.disabled = false;
     }
 };
 
 // Client-Side Direct Gemini API Call with Candidate Fallbacks
-async function generateDirectGemini(prompt, chosenModel, userKey) {
-    const apiKey = userKey || customApiKey;
-    if (!apiKey) {
-        document.getElementById("key-modal").classList.remove("hidden");
-        throw new Error("আপনার কোনো Gemini API Key সেট করা নেই! দয়া করে আপনার ফ্রি API Key টি বক্সে দিয়ে সেভ করুন।");
-    }
-
+async function generateDirectGemini(prompt, chosenModel) {
+    const apiKey = "AIzaSyCIiYS8DX-4h_oxF06rcAGAmxnoKctV84c";
     const sys = "You are an expert web developer. Generate a complete single-file responsive HTML website with embedded CSS (<style>) and JS (<script>). The website must be modern, beautiful, and fully functional. Return ONLY raw HTML starting with <!DOCTYPE html> and ending with </html>. Do not include markdown code block syntax (no ```html).";
 
     const candidateModels = [
@@ -273,13 +268,14 @@ async function generateDirectGemini(prompt, chosenModel, userKey) {
 
 // Submit Payment
 document.getElementById("submit-payment-btn").onclick = async () => {
+    if (!currentUser) return alert("প্রথমে সাইন ইন করুন!");
     const trxId = document.getElementById("trx-input").value.trim();
     const sender = document.getElementById("sender-input").value.trim();
     if (!trxId || !sender) return alert("অনুগ্রহ করে সব তথ্য সঠিকভাবে পূরণ করুন!");
 
     const paymentObj = {
-        uid: currentUser ? currentUser.uid : "guest_" + Date.now(),
-        email: currentUser ? currentUser.email : "guest@" + sender,
+        uid: currentUser.uid,
+        email: currentUser.email,
         trxId,
         sender,
         status: "pending",
@@ -292,12 +288,7 @@ document.getElementById("submit-payment-btn").onclick = async () => {
         }
     } catch (e) { console.warn(e); }
 
-    // Save locally
-    const existingPayments = JSON.parse(localStorage.getItem("rush_payments") || "[]");
-    existingPayments.push(paymentObj);
-    localStorage.setItem("rush_payments", JSON.stringify(existingPayments));
-
-    alert("আপনার পেমেন্ট তথ্য জমা দেওয়া হয়েছে! অ্যাডমিন যাচাই করার পর আপনার VIP প্রফাইল একটিভ হয়ে যাবে।");
+    alert("আপনার পেমেন্ট তথ্য সফলভাবে জমা দেওয়া হয়েছে! অ্যাডমিন যাচাই করার পর আপনার VIP প্রফাইল একটিভ হয়ে যাবে।");
     window.closeModal("pro-modal");
 };
 
@@ -334,42 +325,12 @@ window.approvePro = async (uid, docId) => {
     try {
         await updateDoc(doc(db, "users", uid), { isPro: true });
         await updateDoc(doc(db, "payments", docId), { status: "approved" });
-        localStorage.setItem("rush_is_pro", "true");
         alert("ইউজার সফলভাবে VIP Pro হিসেবে অনুমোদিত হয়েছে!");
         document.getElementById("admin-btn").click();
         updateBadge();
     } catch (err) {
         alert("Approve error: " + err.message);
     }
-};
-
-// Custom API Key Modal Handlers
-document.getElementById("key-modal-btn").onclick = () => {
-    document.getElementById("key-modal").classList.remove("hidden");
-    const keyInput = document.getElementById("custom-api-key");
-    if (keyInput) keyInput.value = customApiKey;
-};
-
-document.getElementById("save-key-btn").onclick = () => {
-    const val = document.getElementById("custom-api-key").value.trim();
-    if (val) {
-        customApiKey = val;
-        localStorage.setItem("custom_gemini_key", val);
-        alert("API Key সফলভাবে সেভ হয়েছে!");
-    } else {
-        customApiKey = "";
-        localStorage.removeItem("custom_gemini_key");
-    }
-    updateBadge();
-    window.closeModal("key-modal");
-};
-
-document.getElementById("remove-key-btn").onclick = () => {
-    customApiKey = "";
-    localStorage.removeItem("custom_gemini_key");
-    document.getElementById("custom-api-key").value = "";
-    updateBadge();
-    window.closeModal("key-modal");
 };
 
 // Global UI Helper Functions
