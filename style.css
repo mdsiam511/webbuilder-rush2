@@ -364,6 +364,31 @@ textarea#prompt-input:focus {
     border: 1px solid var(--border);
 }
 
+/* VIP Pro Modal Features */
+.vip-features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 8px;
+}
+
+.vip-feature-item {
+    font-size: 0.85rem;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.vip-feature-item i {
+    color: #10b981;
+}
+.vip-feature-item strong {
+    color: #f8fafc;
+}
+
 /* Modals */
 .modal {
     position: fixed;
