@@ -1,0 +1,25 @@
+﻿<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WebBuilder Rush</title><link rel="stylesheet" href="style.css" /></head><body>
+<header class="navbar"><div class="logo">⚡ WebBuilder<span>.RUSH</span></div><div class="nav-right">
+<span id="limit-badge" class="badge">Sign in (2 Free/Day)</span><button id="upgrade-btn" class="btn-pro">👑 Go Pro</button>
+<button id="admin-btn" class="btn-secondary hidden">Admin</button><button id="auth-btn" class="btn-primary">Sign In</button></div></header>
+<main class="workspace"><section class="sidebar"><h2>Build Any Website</h2><p class="subtitle">Describe your idea in Bangla or English.</p>
+<textarea id="prompt-input" placeholder="Example: Modern portfolio website with dark theme..."></textarea>
+<button id="build-btn" class="btn-generate">🚀 Build Website Now</button><div id="status-msg" class="status"></div>
+<div class="templates"><p>Quick Templates:</p>
+<button class="chip" onclick="setPrompt('Modern shoe store landing page')">👟 Store</button>
+<button class="chip" onclick="setPrompt('Dark portfolio website with contact form')">💼 Portfolio</button>
+<button class="chip" onclick="setPrompt('Restaurant menu and booking site')">🍔 Food</button></div></section>
+<section class="preview-area"><div class="preview-toolbar"><div class="tabs">
+<button class="tab active" onclick="switchTab('preview', event)">👁️ Preview</button>
+<button class="tab" onclick="switchTab('code', event)">💻 Code</button></div><div class="actions">
+<button id="copy-btn" class="btn-small">📋 Copy</button><button id="download-btn" class="btn-small">⬇️ Download</button></div></div>
+<iframe id="live-frame"></iframe><textarea id="code-viewer" class="hidden" readonly></textarea></section></main>
+<div id="pro-modal" class="modal hidden"><div class="modal-box"><span class="close-modal" onclick="closeModal('pro-modal')">&times;</span>
+<h2>👑 Upgrade to Rush Pro</h2><p>Unlimited website builds & instant HTML downloads!</p>
+<div class="price-box"><h3>৳১৯৯ / মাস</h3><p>bKash / Nagad Personal:</p><div class="number-box">01868845107</div></div>
+<input type="text" id="trx-input" placeholder="Transaction ID (TrxID)" /><input type="text" id="sender-input" placeholder="Your bKash/Nagad Number" />
+<button id="submit-payment-btn" class="btn-generate">✅ Submit Payment</button></div></div>
+<div id="admin-modal" class="modal hidden"><div class="modal-box wide"><span class="close-modal" onclick="closeModal('admin-modal')">&times;</span>
+<h2>🛠️ Admin Approvals</h2><div id="payment-list">Loading...</div></div></div>
+<script type="module" src="app.js"></script></body></html>
