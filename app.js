@@ -143,26 +143,72 @@ document.getElementById("auth-btn").onclick = () => {
     }
 };
 
-// Main Build Button Click
+let currentMode = "build";
+
+window.switchMode = (mode) => {
+    currentMode = mode;
+    const buildBtnTab = document.getElementById("mode-build-btn");
+    const chatBtnTab = document.getElementById("mode-chat-btn");
+    const chatBox = document.getElementById("chat-feed-box");
+    const mainBtn = document.getElementById("build-btn");
+    const promptBox = document.getElementById("prompt-input");
+
+    if (mode === "build") {
+        buildBtnTab.classList.add("active");
+        chatBtnTab.classList.remove("active");
+        chatBox.classList.add("hidden");
+        mainBtn.innerHTML = `<i class="fa-solid fa-rocket"></i> Build Website Now`;
+        promptBox.placeholder = "উদাহরণ: একটি আধুনিক পোর্টফোলিও ওয়েবসাইট বানাও উইথ ডার্ক থিম...";
+    } else {
+        chatBtnTab.classList.add("active");
+        buildBtnTab.classList.remove("active");
+        chatBox.classList.remove("hidden");
+        mainBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Send Chat Message`;
+        promptBox.placeholder = "এখানে যেকোনো প্রশ্ন করুন বা চ্যাট করুন...";
+    }
+};
+
+// Main Build & Chat Button Click
 document.getElementById("build-btn").onclick = async () => {
+    const prompt = document.getElementById("prompt-input").value.trim();
+    if (!prompt) return alert("অনুগ্রহ করে আপনার বার্তা বা আইডিয়া লিখুন!");
+
+    const btn = document.getElementById("build-btn");
+    const st = document.getElementById("status-msg");
+    const selectedModel = document.getElementById("model-select").value;
+
+    if (currentMode === "chat") {
+        // Conversational Chat Assistant Mode (Free & Unlimited)
+        appendChatMsg("user", prompt);
+        document.getElementById("prompt-input").value = "";
+        btn.disabled = true;
+        st.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> এআই উত্তর দিচ্ছে...`;
+
+        try {
+            const reply = await sendChatMessage(prompt, selectedModel);
+            appendChatMsg("ai", reply);
+            st.innerHTML = "";
+        } catch (e) {
+            appendChatMsg("ai", `❌ Error: ${e.message}`);
+            st.innerHTML = "";
+        } finally {
+            btn.disabled = false;
+        }
+        return;
+    }
+
+    // Website Builder Mode
     if (!currentUser) {
         alert("ওয়েবসাইট তৈরি করতে প্রথমে আপনার জিমেইল দিয়ে 'Sign In' করুন!");
         performSignIn();
         return;
     }
 
-    const prompt = document.getElementById("prompt-input").value.trim();
-    if (!prompt) return alert("অনুগ্রহ করে আপনার ওয়েবসাইটের আইডিয়া বা বিবরণ লিখুন!");
-
     // Check freemium limit (2 free builds per day)
     if (!userData.isPro && userData.dailyCount >= 2) {
         document.getElementById("pro-modal").classList.remove("hidden");
         return;
     }
-
-    const btn = document.getElementById("build-btn");
-    const st = document.getElementById("status-msg");
-    const selectedModel = document.getElementById("model-select").value;
 
     btn.disabled = true;
     st.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ⚡ AI ওয়েবসাইট তৈরি করা হচ্ছে...`;
@@ -185,7 +231,7 @@ document.getElementById("build-btn").onclick = async () => {
             console.log("Vercel API route unavailable, using direct client-side fallback...");
         }
 
-        // Direct Client-Side Gemini Call Fallback (using system default key securely)
+        // Direct Client-Side Gemini Call Fallback
         if (!code) {
             code = await generateDirectGemini(prompt, selectedModel);
         }
@@ -220,6 +266,42 @@ document.getElementById("build-btn").onclick = async () => {
         btn.disabled = false;
     }
 };
+
+function appendChatMsg(sender, text) {
+    const container = document.getElementById("chat-messages");
+    if (!container) return;
+    const div = document.createElement("div");
+    div.className = `chat-msg ${sender === 'user' ? 'user-msg' : 'ai-msg'}`;
+    if (sender === 'ai' && window.marked) {
+        div.innerHTML = marked.parse(text);
+    } else {
+        div.textContent = text;
+    }
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+}
+
+async function sendChatMessage(prompt, chosenModel) {
+    const apiKey = "AIzaSyCIiYS8DX-4h_oxF06rcAGAmxnoKctV84c";
+    const sys = "You are a helpful, friendly, and expert AI Assistant. Respond in clear Bengali or English based on the user's input.";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${chosenModel || 'gemini-3.5-flash-lite'}:generateContent?key=${apiKey}`;
+
+    const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            contents: [{ parts: [{ text: `${sys}\n\nUser Question: ${prompt}` }] }]
+        })
+    });
+
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "দুঃখিত, কোনো উত্তর পাওয়া যায়নি।";
+}
 
 // Client-Side Direct Gemini API Call with Candidate Fallbacks
 async function generateDirectGemini(prompt, chosenModel) {

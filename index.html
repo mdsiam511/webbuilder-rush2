@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WebBuilder Rush - Instant AI Website Builder</title>
+    <title>WebBuilder Rush - AI Chat & Website Builder</title>
     <link rel="stylesheet" href="style.css" />
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Marked.js for markdown rendering in chat -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
     <header class="navbar">
@@ -25,7 +27,12 @@
             <div class="sidebar-top">
                 <h2><i class="fa-solid fa-wand-magic-sparkles"></i> AI Website Builder</h2>
                 <p class="subtitle">আপনার সাইটের ধারণা লিখুন (বাংলা বা ইংরেজিতে):</p>
-                <textarea id="prompt-input" placeholder="উদাহরণ: একটি আধুনিক পোর্টফোলিও ওয়েবসাইট বানাও উইথ ডার্ক থিম, সার্ভিস সেকশন এবং কনট্যাক্ট ফরম..."></textarea>
+                <div class="chat-toggle-bar">
+                    <button class="chat-mode-btn active" id="mode-build-btn" onclick="switchMode('build')"><i class="fa-solid fa-rocket"></i> Website Builder</button>
+                    <button class="chat-mode-btn" id="mode-chat-btn" onclick="switchMode('chat')"><i class="fa-solid fa-comments"></i> AI Chat Assistant</button>
+                </div>
+
+                <textarea id="prompt-input" placeholder="উদাহরণ: একটি আধুনিক পোর্টফোলিও ওয়েবসাইট বানাও (অথবা যেকোনো প্রশ্ন করুন)..."></textarea>
 
                 <div class="model-select-wrapper">
                     <label for="model-select"><i class="fa-solid fa-microchip"></i> AI Engine Model:</label>
@@ -38,9 +45,16 @@
                 </div>
 
                 <button id="build-btn" class="btn-generate">
-                    <i class="fa-solid fa-rocket"></i> Build Website Now
+                    <i class="fa-solid fa-paper-plane"></i> Send & Build
                 </button>
                 <div id="status-msg" class="status"></div>
+
+                <!-- Chat Feed Box for AI Assistant Mode -->
+                <div id="chat-feed-box" class="chat-feed-box hidden">
+                    <div id="chat-messages" class="chat-messages">
+                        <div class="chat-msg ai-msg"><p>👋 হ্যালো! আমি আপনার এআই অ্যাসিস্ট্যান্ট। আপনি এখানে সাধারণ যেকোনো প্রশ্ন করতে পারেন অথবা কোডিং বিষয়ে সাহায্য চাইতে পারেন।</p></div>
+                    </div>
+                </div>
 
                 <!-- VIP Pro Chat Refinement Box -->
                 <div id="refine-section" class="refine-section hidden">

@@ -302,6 +302,68 @@ textarea#prompt-input:focus {
 
 .hidden { display: none !important; }
 
+/* Dual Mode Chat & Website Builder */
+.chat-toggle-bar {
+    display: flex;
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 10px;
+}
+
+.chat-mode-btn {
+    flex: 1;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 6px;
+    font-size: 0.8rem;
+    border-radius: 6px;
+}
+.chat-mode-btn.active {
+    background: var(--accent);
+    color: #fff;
+}
+
+.chat-feed-box {
+    flex: 1;
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    max-height: 250px;
+    overflow-y: auto;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-msg {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    word-break: break-word;
+}
+.chat-msg.user-msg {
+    background: #2563eb;
+    color: #fff;
+    margin-left: 15px;
+}
+.chat-msg.ai-msg {
+    background: var(--bg-card);
+    color: #f8fafc;
+    margin-right: 15px;
+    border: 1px solid var(--border);
+}
+
 /* Modals */
 .modal {
     position: fixed;
