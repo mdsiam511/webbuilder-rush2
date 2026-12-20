@@ -126,6 +126,17 @@
         </div>
     </div>
 
+    <!-- Admin Login Passcode Modal -->
+    <div id="admin-login-modal" class="modal hidden">
+        <div class="modal-box">
+            <span class="close-modal" onclick="closeModal('admin-login-modal')">&times;</span>
+            <h2><i class="fa-solid fa-user-shield"></i> Admin Access</h2>
+            <p style="font-size: 0.85rem; color: #94a3b8;">অ্যাডমিন প্যানেলে প্রবেশ করতে আপনার অ্যাডমিন জিমেইল দিন:</p>
+            <input type="email" id="admin-email-input" placeholder="mdsiam511h@gmail.com" />
+            <button id="admin-login-confirm" class="btn-generate" style="margin-top: 10px;">Login as Admin</button>
+        </div>
+    </div>
+
     <script type="module" src="app.js"></script>
 </body>
 </html>

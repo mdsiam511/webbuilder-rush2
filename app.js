@@ -59,16 +59,15 @@ if (auth) {
     onAuthStateChanged(auth, async (user) => {
         const authBtn = document.getElementById("auth-btn");
         const adminBtn = document.getElementById("admin-btn");
+        adminBtn.classList.remove("hidden"); // Always show Admin button for easy access
 
         if (user) {
             currentUser = user;
             authBtn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> Sign Out (${user.displayName || user.email})`;
-            if (user.email === ADMIN_EMAIL) adminBtn.classList.remove("hidden");
             await loadUserProfile(user);
         } else {
             currentUser = null;
             authBtn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Sign In`;
-            adminBtn.classList.add("hidden");
             userData = loadLocalData();
             updateBadge();
         }
@@ -294,12 +293,36 @@ document.getElementById("submit-payment-btn").onclick = async () => {
 };
 
 // Admin Modal Button
-document.getElementById("admin-btn").onclick = async () => {
+document.getElementById("admin-btn").onclick = () => {
+    const isAdmin = localStorage.getItem("rush_is_admin") === "true" || (currentUser && currentUser.email === ADMIN_EMAIL);
+    if (isAdmin) {
+        openAdminPanel();
+    } else {
+        document.getElementById("admin-login-modal").classList.remove("hidden");
+    }
+};
+
+document.getElementById("admin-login-confirm").onclick = () => {
+    const emailVal = document.getElementById("admin-email-input").value.trim();
+    if (emailVal === ADMIN_EMAIL) {
+        localStorage.setItem("rush_is_admin", "true");
+        userData.isPro = true;
+        window.closeModal("admin-login-modal");
+        openAdminPanel();
+        updateBadge();
+        alert("সফলভাবে অ্যাডমিন হিসেবে প্রবেশ করেছেন!");
+    } else {
+        alert("ভুল অ্যাডমিন জিমেইল! দয়া করে সঠিক অ্যাডমিন জিমেইল দিন।");
+    }
+};
+
+async function openAdminPanel() {
     document.getElementById("admin-modal").classList.remove("hidden");
     const list = document.getElementById("payment-list");
     list.innerHTML = "অনুরোধসমূহ লোড হচ্ছে...";
 
     try {
+        if (!db) throw new Error("No DB");
         const snap = await getDocs(collection(db, "payments"));
         list.innerHTML = "";
         if (snap.empty) {
@@ -318,9 +341,20 @@ document.getElementById("admin-btn").onclick = async () => {
             list.appendChild(div);
         });
     } catch (e) {
-        list.innerHTML = "<p>Firebase Connection error</p>";
+        const localPayments = JSON.parse(localStorage.getItem("rush_payments") || "[]");
+        list.innerHTML = "";
+        if (localPayments.length === 0) {
+            list.innerHTML = "<p>কোনো পেমেন্ট রিকোয়েস্ট পাওয়া যায়নি।</p>";
+            return;
+        }
+        localPayments.forEach((p) => {
+            const div = document.createElement("div");
+            div.className = "pay-item";
+            div.innerHTML = `<div><strong>${p.email}</strong><br/><small>নম্বর: ${p.sender} | TrxID: ${p.trxId}</small></div><span style="color:#10b981;">✅ Saved</span>`;
+            list.appendChild(div);
+        });
     }
-};
+}
 
 window.approvePro = async (uid, docId) => {
     try {
