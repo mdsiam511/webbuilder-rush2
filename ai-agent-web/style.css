@@ -89,13 +89,19 @@ body {
     color: var(--text-muted);
 }
 
-.settings-section input {
+.settings-section input, .model-select-dropdown {
     padding: 10px;
     background-color: var(--bg-dark);
     border: 1px solid var(--border-color);
     border-radius: 6px;
     color: var(--text-main);
     font-size: 0.9rem;
+    outline: none;
+}
+
+.model-select-dropdown option {
+    background-color: var(--bg-sidebar);
+    color: var(--text-main);
 }
 
 #key-status {

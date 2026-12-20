@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const apiKeyInput = document.getElementById('api-key-input');
     const saveKeyBtn = document.getElementById('save-key-btn');
     const keyStatus = document.getElementById('key-status');
+    const modelSelect = document.getElementById('model-select');
     const chatHistory = document.getElementById('chat-history');
     const chatForm = document.getElementById('chat-form');
     const userInput = document.getElementById('user-input');
@@ -15,6 +16,17 @@ document.addEventListener('DOMContentLoaded', () => {
         apiKeyInput.value = apiKey;
         keyStatus.textContent = '✅ এপিআই কি সংরক্ষিত আছে';
         keyStatus.style.color = '#10b981';
+    }
+
+    const savedModel = localStorage.getItem('gemini_model');
+    if (savedModel && modelSelect) {
+        modelSelect.value = savedModel;
+    }
+
+    if (modelSelect) {
+        modelSelect.addEventListener('change', () => {
+            localStorage.setItem('gemini_model', modelSelect.value);
+        });
     }
 
     // Save API key to localStorage
@@ -80,7 +92,8 @@ document.addEventListener('DOMContentLoaded', () => {
         sendBtn.disabled = true;
 
         try {
-            const responseText = await fetchGeminiResponse(conversationHistory, apiKey);
+            const selectedModel = modelSelect ? modelSelect.value : 'gemini-2.5-flash';
+            const responseText = await fetchWithFallback(conversationHistory, apiKey, selectedModel);
             typingElem.remove();
 
             // Append Agent Response
@@ -143,25 +156,69 @@ document.addEventListener('DOMContentLoaded', () => {
         return msgDiv;
     }
 
-    async function fetchGeminiResponse(contents, key) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+    async function fetchWithFallback(contents, key, primaryModel) {
+        const fallbackModels = [
+            primaryModel,
+            'gemini-2.5-flash',
+            'gemini-2.0-flash',
+            'gemini-1.5-flash-latest',
+            'gemini-1.5-pro',
+            'gemini-pro'
+        ];
+
+        // Unique candidate models list
+        const modelsToTry = [...new Set(fallbackModels)];
+        let lastError = null;
+
+        for (const model of modelsToTry) {
+            try {
+                const res = await callGeminiAPI(contents, key, model);
+                if (modelSelect && modelSelect.value !== model) {
+                    modelSelect.value = model;
+                    localStorage.setItem('gemini_model', model);
+                }
+                return res;
+            } catch (err) {
+                lastError = err;
+                // If model not found or unsupported, continue to next model
+                if (err.message.includes('not found') || err.message.includes('404') || err.message.includes('not supported')) {
+                    console.warn(`Model ${model} failed, trying next fallback...`);
+                    continue;
+                } else {
+                    // For invalid API key or network error, stop early
+                    throw err;
+                }
+            }
+        }
+
+        throw lastError || new Error('কোনো মডেল কাজ করেনি');
+    }
+
+    async function callGeminiAPI(contents, key, modelName) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${key}`;
+
+        const payload = {
+            contents: contents
+        };
+
+        // Add systemInstruction only for supported models
+        if (!modelName.endsWith('-pro') && modelName !== 'gemini-pro') {
+            payload.systemInstruction = {
+                parts: [{ text: "You are a helpful, friendly, and expert AI Agent. Respond in clear Bengali or English based on the user's input." }]
+            };
+        }
 
         const response = await fetch(url, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                contents: contents,
-                systemInstruction: {
-                    parts: [{ text: "You are a helpful, friendly, and expert AI Agent. Respond in clear Bengali or English based on the user's input." }]
-                }
-            })
+            body: JSON.stringify(payload)
         });
 
         if (!response.ok) {
             const errData = await response.json();
-            throw new Error(errData.error?.message || 'Gemini API অনুরোধ ব্যর্থ হয়েছে');
+            throw new Error(errData.error?.message || `API error (${response.status})`);
         }
 
         const data = await response.json();
