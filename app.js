@@ -391,6 +391,40 @@ async function openAdminPanel() {
         });
     }
 }
+
+// Enterprise Admin Tab Switcher & Settings
+window.switchAdminTab = (tabName, e) => {
+    document.querySelectorAll(".admin-tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".admin-tab-content").forEach(c => c.classList.add("hidden"));
+    e.currentTarget.classList.add("active");
+    const activeContent = document.getElementById("admin-tab-" + tabName);
+    if (activeContent) activeContent.classList.remove("hidden");
+};
+
+window.updatePlanPrice = () => {
+    const newPrice = document.getElementById("plan-price-input").value;
+    localStorage.setItem("rush_plan_price", newPrice);
+    alert("সফলভাবে সাবস্ক্রিপশন মূল্য ৳" + newPrice + " এ আপডেট করা হয়েছে!");
+};
+
+window.saveGateways = () => {
+    const bkash = document.getElementById("gw-bkash").value;
+    const nagad = document.getElementById("gw-nagad").value;
+    const rocket = document.getElementById("gw-rocket").value;
+    localStorage.setItem("rush_gw_bkash", bkash);
+    localStorage.setItem("rush_gw_nagad", nagad);
+    localStorage.setItem("rush_gw_rocket", rocket);
+    alert("পেমেন্ট গেটওয়ে সেটিংস সফলভাবে সেভ হয়েছে!");
+};
+
+window.filterTransactions = () => {
+    const q = document.getElementById("search-trx").value.toLowerCase();
+    const items = document.querySelectorAll(".pay-item");
+    items.forEach(item => {
+        const text = item.textContent.toLowerCase();
+        item.style.display = text.includes(q) ? "flex" : "none";
+    });
+};
         localPayments.forEach((p) => {
             const div = document.createElement("div");
             div.className = "pay-item";
