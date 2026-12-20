@@ -210,6 +210,11 @@ document.getElementById("build-btn").onclick = async () => {
         st.innerHTML = `<span style="color: #10b981;"><i class="fa-solid fa-circle-check"></i> ✅ ওয়েবসাইট সফলভাবে তৈরি হয়েছে!</span>`;
     } catch (e) {
         st.innerHTML = `<span style="color: #ef4444;"><i class="fa-solid fa-circle-xmark"></i> ❌ ${e.message}</span>`;
+        if (e.message.includes("API key not valid") || e.message.includes("API Key") || e.message.includes("key")) {
+            setTimeout(() => {
+                document.getElementById("key-modal").classList.remove("hidden");
+            }, 600);
+        }
     } finally {
         btn.disabled = false;
     }
@@ -217,7 +222,12 @@ document.getElementById("build-btn").onclick = async () => {
 
 // Client-Side Direct Gemini API Call with Candidate Fallbacks
 async function generateDirectGemini(prompt, chosenModel, userKey) {
-    const apiKey = userKey || customApiKey || "AIzaSyCIiYS8DX-4h_oxF06rcAGAmxnoKctV84c";
+    const apiKey = userKey || customApiKey;
+    if (!apiKey) {
+        document.getElementById("key-modal").classList.remove("hidden");
+        throw new Error("আপনার কোনো Gemini API Key সেট করা নেই! দয়া করে আপনার ফ্রি API Key টি বক্সে দিয়ে সেভ করুন।");
+    }
+
     const sys = "You are an expert web developer. Generate a complete single-file responsive HTML website with embedded CSS (<style>) and JS (<script>). The website must be modern, beautiful, and fully functional. Return ONLY raw HTML starting with <!DOCTYPE html> and ending with </html>. Do not include markdown code block syntax (no ```html).";
 
     const candidateModels = [

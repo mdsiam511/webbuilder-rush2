@@ -120,11 +120,14 @@
     <div id="key-modal" class="modal hidden">
         <div class="modal-box">
             <span class="close-modal" onclick="closeModal('key-modal')">&times;</span>
-            <h2><i class="fa-solid fa-key"></i> Gemini API Key Config</h2>
-            <p style="font-size: 0.85rem; color: #94a3b8;">আপনার নিজস্ব Gemini API Key ব্যবহার করলে কোনো ডেইলি লিমিট প্রযোজ্য হবে না!</p>
-            <input type="password" id="custom-api-key" placeholder="AIzaSy..." />
-            <button id="save-key-btn" class="btn-generate"><i class="fa-solid fa-floppy-disk"></i> Save Key</button>
-            <button id="remove-key-btn" class="btn-secondary" style="margin-top: 6px;"><i class="fa-solid fa-trash"></i> Remove Key</button>
+            <h2><i class="fa-solid fa-key"></i> Gemini API Key সেটআপ</h2>
+            <p style="font-size: 0.85rem; color: #94a3b8; line-height: 1.4;">
+                ওয়েবসাইট জেনারেট করতে আপনার <strong>Google Gemini API Key</strong> প্রয়োজন।<br/>
+                👉 <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: #38bdf8; font-weight: bold; text-decoration: underline;">এখানে ক্লিক করে Google AI Studio থেকে ১-ক্লিকে ফ্রি API Key নিন</a>
+            </p>
+            <input type="password" id="custom-api-key" placeholder="AIzaSy..." style="margin-top: 10px;" />
+            <button id="save-key-btn" class="btn-generate"><i class="fa-solid fa-floppy-disk"></i> API Key সেভ করুন</button>
+            <button id="remove-key-btn" class="btn-secondary" style="margin-top: 6px;"><i class="fa-solid fa-trash"></i> Key মুছে ফেলুন</button>
         </div>
     </div>
 
