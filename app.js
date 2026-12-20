@@ -15,6 +15,7 @@ const firebaseConfig = {
 };
 
 const ADMIN_EMAIL = "mdsiam511h@gmail.com";
+const ADMIN_PASSCODE = "rushAdmin@511"; // আপনার গোপন অ্যাডমিন পাসওয়ার্ড
 
 // Initialize Firebase
 let app, auth, db, provider;
@@ -304,15 +305,17 @@ document.getElementById("admin-btn").onclick = () => {
 
 document.getElementById("admin-login-confirm").onclick = () => {
     const emailVal = document.getElementById("admin-email-input").value.trim();
-    if (emailVal === ADMIN_EMAIL) {
+    const passVal = document.getElementById("admin-pass-input").value.trim();
+
+    if (emailVal === ADMIN_EMAIL && passVal === ADMIN_PASSCODE) {
         localStorage.setItem("rush_is_admin", "true");
         userData.isPro = true;
         window.closeModal("admin-login-modal");
         openAdminPanel();
         updateBadge();
-        alert("সফলভাবে অ্যাডমিন হিসেবে প্রবেশ করেছেন!");
+        alert("সফলভাবে সিক্রেট অ্যাডমিন হিসেবে প্রবেশ করেছেন!");
     } else {
-        alert("ভুল অ্যাডমিন জিমেইল! দয়া করে সঠিক অ্যাডমিন জিমেইল দিন।");
+        alert("ভুল জিমেইল অথবা ভুল সিক্রেট পাসওয়ার্ড! অন্য কেউ অ্যাডমিন প্যানেলে ঢুকতে পারবে না।");
     }
 };
 
