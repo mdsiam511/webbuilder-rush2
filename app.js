@@ -1,10 +1,4 @@
-﻿// Firebase Module Imports via CDN
-const fbCDN = "https://www.gstatic.com/firebasejs/10.12.0/";
-const { initializeApp } = await import(fbCDN + "firebase-app.js");
-const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } = await import(fbCDN + "firebase-auth.js");
-const { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs } = await import(fbCDN + "firebase-firestore.js");
-
-// Firebase Configuration
+﻿// Firebase Configuration
 const firebaseConfig = {
     apiKey: "AIzaSyCIiYS8DX-4h_oxF06rcAGAmxnoKctV84c",
     authDomain: "webbuilder-rush.firebaseapp.com",
@@ -17,13 +11,13 @@ const firebaseConfig = {
 const ADMIN_EMAIL = "mdsiam511h@gmail.com";
 const ADMIN_PASSCODE = "rushAdmin@511";
 
-// Initialize Firebase
+// Initialize Firebase Compat
 let app, auth, db, provider;
 try {
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getFirestore(app);
-    provider = new GoogleAuthProvider();
+    app = firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    provider = new firebase.auth.GoogleAuthProvider();
 } catch (e) {
     console.warn("Firebase Init notice:", e);
 }
@@ -32,10 +26,11 @@ try {
 let currentUser = null;
 let userData = { isPro: false, dailyCount: 0, lastDate: "" };
 let generatedHTML = "";
+let currentMode = "build";
 
 const getTodayStr = () => new Date().toISOString().split("T")[0];
 
-// Load Local Fallback Data (if offline or guest)
+// Load Local Fallback Data
 function loadLocalData() {
     const today = getTodayStr();
     const localPro = localStorage.getItem("rush_is_pro") === "true";
@@ -53,14 +48,11 @@ function loadLocalData() {
 
 // Auth State Observer
 if (auth) {
-    getRedirectResult(auth).catch((err) => {
-        console.warn("Redirect result notice:", err);
-    });
-
-    onAuthStateChanged(auth, async (user) => {
+    auth.getRedirectResult().catch(err => console.warn(err));
+    auth.onAuthStateChanged(async (user) => {
         const authBtn = document.getElementById("auth-btn");
         const adminBtn = document.getElementById("admin-btn");
-        adminBtn.classList.remove("hidden"); // Always show Admin button for easy access
+        adminBtn.classList.remove("hidden");
 
         if (user) {
             currentUser = user;
@@ -82,22 +74,21 @@ if (auth) {
 async function loadUserProfile(user) {
     const today = getTodayStr();
     try {
-        const ref = doc(db, "users", user.uid);
-        const snap = await getDoc(ref);
+        const ref = db.collection("users").doc(user.uid);
+        const snap = await ref.get();
 
-        if (snap.exists()) {
+        if (snap.exists) {
             userData = snap.data();
             if (userData.lastDate !== today) {
                 userData.dailyCount = 0;
                 userData.lastDate = today;
-                await updateDoc(ref, { dailyCount: 0, lastDate: today });
+                await ref.update({ dailyCount: 0, lastDate: today });
             }
         } else {
             userData = { email: user.email, isPro: false, dailyCount: 0, lastDate: today };
-            await setDoc(ref, userData);
+            await ref.set(userData);
         }
     } catch (err) {
-        console.warn("Firestore user load fallback to local:", err);
         userData = loadLocalData();
     }
     updateBadge();
@@ -122,13 +113,11 @@ function updateBadge() {
 async function performSignIn() {
     if (!auth) return alert("Firebase Auth unavailable");
     try {
-        await signInWithPopup(auth, provider);
+        await auth.signInWithPopup(provider);
     } catch (err) {
         if (err.code === "auth/popup-blocked" || err.message?.includes("popup-blocked")) {
-            console.warn("Popup blocked by browser. Retrying with redirect...");
-            await signInWithRedirect(auth, provider);
+            await auth.signInWithRedirect(provider);
         } else {
-            console.warn("Sign in notice:", err);
             alert("Sign in notice: " + (err.message || "Login failed"));
         }
     }
@@ -137,7 +126,7 @@ async function performSignIn() {
 // Auth Button Click
 document.getElementById("auth-btn").onclick = () => {
     if (currentUser) {
-        signOut(auth);
+        auth.signOut();
     } else {
         document.getElementById("auth-modal").classList.remove("hidden");
     }
@@ -148,34 +137,7 @@ document.getElementById("google-signin-btn").onclick = () => {
     performSignIn();
 };
 
-document.getElementById("email-signup-btn").onclick = async () => {
-    const email = document.getElementById("auth-email").value.trim();
-    const password = document.getElementById("auth-password").value.trim();
-    if (!email || !password) return alert("ইমেইল ও পাসওয়ার্ড দিন!");
-    try {
-        await createUserWithEmailAndPassword(auth, email, password);
-        window.closeModal("auth-modal");
-        alert("সফলভাবে একাউন্ট তৈরি এবং সাইন-ইন হয়েছে!");
-    } catch (err) {
-        alert("Sign up error: " + err.message);
-    }
-};
-
-document.getElementById("email-signin-btn").onclick = async () => {
-    const email = document.getElementById("auth-email").value.trim();
-    const password = document.getElementById("auth-password").value.trim();
-    if (!email || !password) return alert("ইমেইল ও পাসওয়ার্ড দিন!");
-    try {
-        await signInWithEmailAndPassword(auth, email, password);
-        window.closeModal("auth-modal");
-        alert("সফলভাবে লগইন হয়েছে!");
-    } catch (err) {
-        alert("Login error: " + err.message);
-    }
-};
-
-let currentMode = "build";
-
+// Switch Mode (Website Builder vs AI Chat Assistant)
 window.switchMode = (mode) => {
     currentMode = mode;
     const buildBtnTab = document.getElementById("mode-build-btn");
@@ -209,7 +171,6 @@ document.getElementById("build-btn").onclick = async () => {
     const selectedModel = document.getElementById("model-select").value;
 
     if (currentMode === "chat") {
-        // Conversational Chat Assistant Mode (Free & Unlimited)
         appendChatMsg("user", prompt);
         document.getElementById("prompt-input").value = "";
         btn.disabled = true;
@@ -228,14 +189,12 @@ document.getElementById("build-btn").onclick = async () => {
         return;
     }
 
-    // Website Builder Mode
     if (!currentUser) {
         alert("ওয়েবসাইট তৈরি করতে প্রথমে আপনার জিমেইল দিয়ে 'Sign In' করুন!");
-        performSignIn();
+        document.getElementById("auth-modal").classList.remove("hidden");
         return;
     }
 
-    // Check freemium limit (2 free builds per day)
     if (!userData.isPro && userData.dailyCount >= 2) {
         document.getElementById("pro-modal").classList.remove("hidden");
         return;
@@ -246,8 +205,6 @@ document.getElementById("build-btn").onclick = async () => {
 
     try {
         let code = "";
-
-        // Try Vercel Backend API first
         try {
             const res = await fetch("/api/generate", {
                 method: "POST",
@@ -258,11 +215,8 @@ document.getElementById("build-btn").onclick = async () => {
                 const data = await res.json();
                 if (data.code) code = data.code;
             }
-        } catch (apiErr) {
-            console.log("Vercel API route unavailable, using direct client-side fallback...");
-        }
+        } catch (apiErr) {}
 
-        // Direct Client-Side Gemini Call Fallback
         if (!code) {
             code = await generateDirectGemini(prompt, selectedModel);
         }
@@ -274,17 +228,14 @@ document.getElementById("build-btn").onclick = async () => {
         document.getElementById("code-viewer").value = generatedHTML;
         document.getElementById("refine-section").classList.remove("hidden");
 
-        // Increment count for free users
         if (!userData.isPro) {
             userData.dailyCount += 1;
             const today = getTodayStr();
-
             if (currentUser && db) {
                 try {
-                    await updateDoc(doc(db, "users", currentUser.uid), { dailyCount: userData.dailyCount, lastDate: today });
-                } catch (e) { console.warn(e); }
+                    await db.collection("users").doc(currentUser.uid).update({ dailyCount: userData.dailyCount, lastDate: today });
+                } catch (e) {}
             }
-
             localStorage.setItem("rush_daily_count", userData.dailyCount.toString());
             localStorage.setItem("rush_last_date", today);
             updateBadge();
@@ -298,43 +249,7 @@ document.getElementById("build-btn").onclick = async () => {
     }
 };
 
-function appendChatMsg(sender, text) {
-    const container = document.getElementById("chat-messages");
-    if (!container) return;
-    const div = document.createElement("div");
-    div.className = `chat-msg ${sender === 'user' ? 'user-msg' : 'ai-msg'}`;
-    if (sender === 'ai' && window.marked) {
-        div.innerHTML = marked.parse(text);
-    } else {
-        div.textContent = text;
-    }
-    container.appendChild(div);
-    container.scrollTop = container.scrollHeight;
-}
-
-async function sendChatMessage(prompt, chosenModel) {
-    const apiKey = "AIzaSyCIiYS8DX-4h_oxF06rcAGAmxnoKctV84c";
-    const sys = "You are a helpful, friendly, and expert AI Assistant. Respond in clear Bengali or English based on the user's input.";
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${chosenModel || 'gemini-3.5-flash-lite'}:generateContent?key=${apiKey}`;
-
-    const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            contents: [{ parts: [{ text: `${sys}\n\nUser Question: ${prompt}` }] }]
-        })
-    });
-
-    if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error?.message || `HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "দুঃখিত, কোনো উত্তর পাওয়া যায়নি।";
-}
-
-// Client-Side Direct Gemini API Call with Candidate Fallbacks
+// Direct Gemini API Call
 async function generateDirectGemini(prompt, chosenModel) {
     const apiKey = "AIzaSyCIiYS8DX-4h_oxF06rcAGAmxnoKctV84c";
     const sys = "You are an expert web developer. Generate a complete single-file responsive HTML website with embedded CSS (<style>) and JS (<script>). The website must be modern, beautiful, and fully functional. Return ONLY raw HTML starting with <!DOCTYPE html> and ending with </html>. Do not include markdown code block syntax (no ```html).";
@@ -373,11 +288,45 @@ async function generateDirectGemini(prompt, chosenModel) {
             if (code) return code;
         } catch (err) {
             lastErr = err;
-            console.warn(`Model ${model} direct call notice: ${err.message}`);
         }
     }
-
     throw lastErr || new Error("Gemini API থেকে উত্তর পাওয়া যায়নি");
+}
+
+async function sendChatMessage(prompt, chosenModel) {
+    const apiKey = "AIzaSyCIiYS8DX-4h_oxF06rcAGAmxnoKctV84c";
+    const sys = "You are a helpful, friendly, and expert AI Assistant. Respond in clear Bengali or English based on the user's input.";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${chosenModel || 'gemini-3.5-flash-lite'}:generateContent?key=${apiKey}`;
+
+    const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            contents: [{ parts: [{ text: `${sys}\n\nUser Question: ${prompt}` }] }]
+        })
+    });
+
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "দুঃখিত, কোনো উত্তর পাওয়া যায়নি।";
+}
+
+function appendChatMsg(sender, text) {
+    const container = document.getElementById("chat-messages");
+    if (!container) return;
+    const div = document.createElement("div");
+    div.className = `chat-msg ${sender === 'user' ? 'user-msg' : 'ai-msg'}`;
+    if (sender === 'ai' && window.marked) {
+        div.innerHTML = marked.parse(text);
+    } else {
+        div.textContent = text;
+    }
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
 }
 
 // Submit Payment
@@ -398,15 +347,19 @@ document.getElementById("submit-payment-btn").onclick = async () => {
 
     try {
         if (db) {
-            await addDoc(collection(db, "payments"), paymentObj);
+            await db.collection("payments").add(paymentObj);
         }
-    } catch (e) { console.warn(e); }
+    } catch (e) {
+        const localPayments = JSON.parse(localStorage.getItem("rush_payments") || "[]");
+        localPayments.push(paymentObj);
+        localStorage.setItem("rush_payments", JSON.stringify(localPayments));
+    }
 
     alert("আপনার পেমেন্ট তথ্য সফলভাবে জমা দেওয়া হয়েছে! অ্যাডমিন যাচাই করার পর আপনার VIP প্রফাইল একটিভ হয়ে যাবে।");
     window.closeModal("pro-modal");
 };
 
-// Admin Modal Button
+// Admin Modal Button & Login
 document.getElementById("admin-btn").onclick = () => {
     const isAdmin = localStorage.getItem("rush_is_admin") === "true" || (currentUser && currentUser.email === ADMIN_EMAIL);
     if (isAdmin) {
@@ -427,7 +380,7 @@ document.getElementById("admin-login-confirm").onclick = () => {
         alert("সফলভাবে অ্যাডমিন হিসেবে প্রবেশ করেছেন!");
         document.getElementById("admin-pass-input").value = "";
     } else {
-        alert("ভুল সিক্রেট পাসওয়ার্ড! অন্য কেউ অ্যাডমিন প্যানেলে ঢুকতে পারবে না।");
+        alert("ভুল সিক্রেট পাসওয়ার্ড!");
     }
 };
 
@@ -442,7 +395,7 @@ document.getElementById("add-test-pay-btn").onclick = async () => {
     };
     try {
         if (db) {
-            await addDoc(collection(db, "payments"), testPayment);
+            await db.collection("payments").add(testPayment);
         }
     } catch (e) {
         const localPayments = JSON.parse(localStorage.getItem("rush_payments") || "[]");
@@ -460,25 +413,26 @@ async function openAdminPanel() {
 
     try {
         if (!db) throw new Error("No DB");
-        const snap = await getDocs(collection(db, "payments"));
+        const snap = await db.collection("payments").get();
         list.innerHTML = "";
         if (snap.empty) {
             list.innerHTML = `
                 <div style="text-align: center; padding: 25px; color: #94a3b8;">
                     <i class="fa-solid fa-inbox" style="font-size: 2.5rem; margin-bottom: 10px; color: #38bdf8;"></i>
                     <p style="font-size: 1rem; color: #f8fafc;">কোনো পেন্ডিং পেমেন্ট রিকোয়েস্ট নেই।</p>
-                    <p style="font-size: 0.85rem; margin-top: 6px;">কাস্টমাররা পেমেন্ট সাবমিট করলে এখানে দেখাবে। আপনি চাইলে উপরে <strong>"+ Add Test Payment"</strong> বাটনে ক্লিক করে টেস্ট করতে পারেন।</p>
+                    <p style="font-size: 0.85rem; margin-top: 6px;">কাস্টমাররা পেমেন্ট সাবমিট করলে এখানে দেখাবে।</p>
                 </div>
             `;
             return;
         }
 
-        snap.forEach((d) => {
-            const p = d.data();
+        snap.forEach((docSnap) => {
+            const p = docSnap.data();
+            const id = docSnap.id;
             const div = document.createElement("div");
             div.className = "pay-item";
             const btn = p.status === "pending"
-                ? `<button class="btn-primary" onclick="approvePro('${p.uid}','${d.id}')">Approve VIP</button>`
+                ? `<button class="btn-primary" onclick="approvePro('${p.uid}','${id}')">Approve VIP</button>`
                 : `<span style="color:#10b981;"><i class="fa-solid fa-circle-check"></i> Approved</span>`;
             div.innerHTML = `<div><strong>${p.email}</strong><br/><small>নম্বর: ${p.sender} | TrxID: ${p.trxId}</small></div>${btn}`;
             list.appendChild(div);
@@ -487,57 +441,9 @@ async function openAdminPanel() {
         const localPayments = JSON.parse(localStorage.getItem("rush_payments") || "[]");
         list.innerHTML = "";
         if (localPayments.length === 0) {
-            list.innerHTML = `
-                <div style="text-align: center; padding: 25px; color: #94a3b8;">
-                    <i class="fa-solid fa-inbox" style="font-size: 2.5rem; margin-bottom: 10px; color: #38bdf8;"></i>
-                    <p style="font-size: 1rem; color: #f8fafc;">কোনো পেমেন্ট রিকোয়েস্ট নেই।</p>
-                    <p style="font-size: 0.85rem; margin-top: 6px;">উপরে <strong>"+ Add Test Payment"</strong> বাটনে ক্লিক করে টেস্ট করুন।</p>
-                </div>
-            `;
+            list.innerHTML = `<p>কোনো পেমেন্ট রিকোয়েস্ট নেই।</p>`;
             return;
         }
-        localPayments.forEach((p, idx) => {
-            const div = document.createElement("div");
-            div.className = "pay-item";
-            div.innerHTML = `<div><strong>${p.email}</strong><br/><small>নম্বর: ${p.sender} | TrxID: ${p.trxId}</small></div><span style="color:#10b981;">✅ Saved</span>`;
-            list.appendChild(div);
-        });
-    }
-}
-
-// Enterprise Admin Tab Switcher & Settings
-window.switchAdminTab = (tabName, e) => {
-    document.querySelectorAll(".admin-tab").forEach(t => t.classList.remove("active"));
-    document.querySelectorAll(".admin-tab-content").forEach(c => c.classList.add("hidden"));
-    e.currentTarget.classList.add("active");
-    const activeContent = document.getElementById("admin-tab-" + tabName);
-    if (activeContent) activeContent.classList.remove("hidden");
-};
-
-window.updatePlanPrice = () => {
-    const newPrice = document.getElementById("plan-price-input").value;
-    localStorage.setItem("rush_plan_price", newPrice);
-    alert("সফলভাবে সাবস্ক্রিপশন মূল্য ৳" + newPrice + " এ আপডেট করা হয়েছে!");
-};
-
-window.saveGateways = () => {
-    const bkash = document.getElementById("gw-bkash").value;
-    const nagad = document.getElementById("gw-nagad").value;
-    const rocket = document.getElementById("gw-rocket").value;
-    localStorage.setItem("rush_gw_bkash", bkash);
-    localStorage.setItem("rush_gw_nagad", nagad);
-    localStorage.setItem("rush_gw_rocket", rocket);
-    alert("পেমেন্ট গেটওয়ে সেটিংস সফলভাবে সেভ হয়েছে!");
-};
-
-window.filterTransactions = () => {
-    const q = document.getElementById("search-trx").value.toLowerCase();
-    const items = document.querySelectorAll(".pay-item");
-    items.forEach(item => {
-        const text = item.textContent.toLowerCase();
-        item.style.display = text.includes(q) ? "flex" : "none";
-    });
-};
         localPayments.forEach((p) => {
             const div = document.createElement("div");
             div.className = "pay-item";
@@ -549,64 +455,14 @@ window.filterTransactions = () => {
 
 window.approvePro = async (uid, docId) => {
     try {
-        await updateDoc(doc(db, "users", uid), { isPro: true });
-        await updateDoc(doc(db, "payments", docId), { status: "approved" });
+        await db.collection("users").doc(uid).update({ isPro: true });
+        await db.collection("payments").doc(docId).update({ status: "approved" });
         alert("ইউজার সফলভাবে VIP Pro হিসেবে অনুমোদিত হয়েছে!");
-        document.getElementById("admin-btn").click();
+        openAdminPanel();
         updateBadge();
     } catch (err) {
         alert("Approve error: " + err.message);
     }
-};
-
-// Global UI Helper Functions
-window.setPrompt = (t) => {
-    document.getElementById("prompt-input").value = t;
-};
-
-window.closeModal = (id) => {
-    document.getElementById(id).classList.add("hidden");
-};
-
-document.getElementById("upgrade-btn").onclick = () => {
-    document.getElementById("pro-modal").classList.remove("hidden");
-};
-
-window.switchTab = (tab, e) => {
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    e.target.classList.add("active");
-    const frameWrap = document.getElementById("frame-wrapper");
-    const codeView = document.getElementById("code-viewer");
-
-    if (tab === "preview") {
-        frameWrap.classList.remove("hidden");
-        codeView.classList.add("hidden");
-    } else {
-        frameWrap.classList.add("hidden");
-        codeView.classList.remove("hidden");
-    }
-};
-
-window.setDeviceView = (widthStr) => {
-    document.querySelectorAll(".device-btn").forEach(b => b.classList.remove("active"));
-    event.currentTarget.classList.add("active");
-    const frame = document.getElementById("live-frame");
-    frame.style.width = widthStr;
-};
-
-document.getElementById("copy-btn").onclick = () => {
-    if (!generatedHTML) return alert("প্রথমে একটি ওয়েবসাইট তৈরি করুন!");
-    navigator.clipboard.writeText(generatedHTML);
-    alert("ওয়েবসাইট কোড কপি করা হয়েছে!");
-};
-
-document.getElementById("download-btn").onclick = () => {
-    if (!generatedHTML) return alert("প্রথমে একটি ওয়েবসাইট তৈরি করুন!");
-    const blob = new Blob([generatedHTML], { type: "text/html" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "index.html";
-    a.click();
 };
 
 // VIP Pro AI Chat Refinement Handler
@@ -670,4 +526,54 @@ async function refineWebsiteWithGemini(currentHTML, instruction, chosenModel) {
     let code = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
     code = code.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
     return code;
+}
+
+// Global UI Helper Functions
+window.setPrompt = (t) => {
+    document.getElementById("prompt-input").value = t;
+};
+
+window.closeModal = (id) => {
+    document.getElementById(id).classList.add("hidden");
+};
+
+document.getElementById("upgrade-btn").onclick = () => {
+    document.getElementById("pro-modal").classList.remove("hidden");
+};
+
+window.switchTab = (tab, e) => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    e.target.classList.add("active");
+    const frameWrap = document.getElementById("frame-wrapper");
+    const codeView = document.getElementById("code-viewer");
+
+    if (tab === "preview") {
+        frameWrap.classList.remove("hidden");
+        codeView.classList.add("hidden");
+    } else {
+        frameWrap.classList.add("hidden");
+        codeView.classList.remove("hidden");
+    }
+};
+
+window.setDeviceView = (widthStr) => {
+    document.querySelectorAll(".device-btn").forEach(b => b.classList.remove("active"));
+    event.currentTarget.classList.add("active");
+    const frame = document.getElementById("live-frame");
+    frame.style.width = widthStr;
+};
+
+document.getElementById("copy-btn").onclick = () => {
+    if (!generatedHTML) return alert("প্রথমে একটি ওয়েবসাইট তৈরি করুন!");
+    navigator.clipboard.writeText(generatedHTML);
+    alert("ওয়েবসাইট কোড কপি করা হয়েছে!");
+};
+
+document.getElementById("download-btn").onclick = () => {
+    if (!generatedHTML) return alert("প্রথমে একটি ওয়েবসাইট তৈরি করুন!");
+    const blob = new Blob([generatedHTML], { type: "text/html" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "index.html";
+    a.click();
 };
