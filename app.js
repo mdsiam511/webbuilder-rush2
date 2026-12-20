@@ -1,7 +1,7 @@
 ﻿// Firebase Module Imports via CDN
 const fbCDN = "https://www.gstatic.com/firebasejs/10.12.0/";
 const { initializeApp } = await import(fbCDN + "firebase-app.js");
-const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } = await import(fbCDN + "firebase-auth.js");
+const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } = await import(fbCDN + "firebase-auth.js");
 const { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs } = await import(fbCDN + "firebase-firestore.js");
 
 // Firebase Configuration
@@ -139,7 +139,38 @@ document.getElementById("auth-btn").onclick = () => {
     if (currentUser) {
         signOut(auth);
     } else {
-        performSignIn();
+        document.getElementById("auth-modal").classList.remove("hidden");
+    }
+};
+
+document.getElementById("google-signin-btn").onclick = () => {
+    window.closeModal("auth-modal");
+    performSignIn();
+};
+
+document.getElementById("email-signup-btn").onclick = async () => {
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value.trim();
+    if (!email || !password) return alert("ইমেইল ও পাসওয়ার্ড দিন!");
+    try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        window.closeModal("auth-modal");
+        alert("সফলভাবে একাউন্ট তৈরি এবং সাইন-ইন হয়েছে!");
+    } catch (err) {
+        alert("Sign up error: " + err.message);
+    }
+};
+
+document.getElementById("email-signin-btn").onclick = async () => {
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value.trim();
+    if (!email || !password) return alert("ইমেইল ও পাসওয়ার্ড দিন!");
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+        window.closeModal("auth-modal");
+        alert("সফলভাবে লগইন হয়েছে!");
+    } catch (err) {
+        alert("Login error: " + err.message);
     }
 };
 
