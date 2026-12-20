@@ -318,6 +318,28 @@ document.getElementById("admin-login-confirm").onclick = () => {
     }
 };
 
+document.getElementById("add-test-pay-btn").onclick = async () => {
+    const testPayment = {
+        uid: "test_user_uid_" + Date.now(),
+        email: "testcustomer@gmail.com",
+        trxId: "TRX" + Math.floor(Math.random() * 900000 + 100000),
+        sender: "01812345678",
+        status: "pending",
+        createdAt: new Date().toISOString()
+    };
+    try {
+        if (db) {
+            await addDoc(collection(db, "payments"), testPayment);
+        }
+    } catch (e) {
+        const localPayments = JSON.parse(localStorage.getItem("rush_payments") || "[]");
+        localPayments.push(testPayment);
+        localStorage.setItem("rush_payments", JSON.stringify(localPayments));
+    }
+    alert("🧪 একটি টেস্ট পেমেন্ট রিকোয়েস্ট তৈরি করা হয়েছে!");
+    openAdminPanel();
+};
+
 async function openAdminPanel() {
     document.getElementById("admin-modal").classList.remove("hidden");
     const list = document.getElementById("payment-list");
@@ -328,7 +350,13 @@ async function openAdminPanel() {
         const snap = await getDocs(collection(db, "payments"));
         list.innerHTML = "";
         if (snap.empty) {
-            list.innerHTML = "<p>কোনো পেন্ডিং পেমেন্ট নেই।</p>";
+            list.innerHTML = `
+                <div style="text-align: center; padding: 25px; color: #94a3b8;">
+                    <i class="fa-solid fa-inbox" style="font-size: 2.5rem; margin-bottom: 10px; color: #38bdf8;"></i>
+                    <p style="font-size: 1rem; color: #f8fafc;">কোনো পেন্ডিং পেমেন্ট রিকোয়েস্ট নেই।</p>
+                    <p style="font-size: 0.85rem; margin-top: 6px;">কাস্টমাররা পেমেন্ট সাবমিট করলে এখানে দেখাবে। আপনি চাইলে উপরে <strong>"+ Add Test Payment"</strong> বাটনে ক্লিক করে টেস্ট করতে পারেন।</p>
+                </div>
+            `;
             return;
         }
 
@@ -346,9 +374,23 @@ async function openAdminPanel() {
         const localPayments = JSON.parse(localStorage.getItem("rush_payments") || "[]");
         list.innerHTML = "";
         if (localPayments.length === 0) {
-            list.innerHTML = "<p>কোনো পেমেন্ট রিকোয়েস্ট পাওয়া যায়নি।</p>";
+            list.innerHTML = `
+                <div style="text-align: center; padding: 25px; color: #94a3b8;">
+                    <i class="fa-solid fa-inbox" style="font-size: 2.5rem; margin-bottom: 10px; color: #38bdf8;"></i>
+                    <p style="font-size: 1rem; color: #f8fafc;">কোনো পেমেন্ট রিকোয়েস্ট নেই।</p>
+                    <p style="font-size: 0.85rem; margin-top: 6px;">উপরে <strong>"+ Add Test Payment"</strong> বাটনে ক্লিক করে টেস্ট করুন।</p>
+                </div>
+            `;
             return;
         }
+        localPayments.forEach((p, idx) => {
+            const div = document.createElement("div");
+            div.className = "pay-item";
+            div.innerHTML = `<div><strong>${p.email}</strong><br/><small>নম্বর: ${p.sender} | TrxID: ${p.trxId}</small></div><span style="color:#10b981;">✅ Saved</span>`;
+            list.appendChild(div);
+        });
+    }
+}
         localPayments.forEach((p) => {
             const div = document.createElement("div");
             div.className = "pay-item";

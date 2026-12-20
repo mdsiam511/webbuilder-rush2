@@ -121,7 +121,11 @@
     <div id="admin-modal" class="modal hidden">
         <div class="modal-box wide">
             <span class="close-modal" onclick="closeModal('admin-modal')">&times;</span>
-            <h2>🛠️ Admin Payment Approvals</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <h2>🛠️ Admin Payment Approvals</h2>
+                <button id="add-test-pay-btn" class="btn-secondary" style="font-size: 0.8rem; padding: 4px 10px;"><i class="fa-solid fa-plus"></i> Add Test Payment</button>
+            </div>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px;">কাস্টমারদের বিকাশ/নগদ পেমেন্ট রিকোয়েস্টগুলো এখানে দেখা যাবে। Approve করলে কাস্টমার VIP প্রো হয়ে যাবে।</p>
             <div id="payment-list">অনুরোধসমূহ লোড হচ্ছে...</div>
         </div>
     </div>
