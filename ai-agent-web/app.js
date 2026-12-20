@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sendBtn.disabled = true;
 
         try {
-            const selectedModel = modelSelect ? modelSelect.value : 'gemini-2.5-flash';
+            const selectedModel = modelSelect ? modelSelect.value : 'gemini-3.5-flash-lite';
             const responseText = await fetchWithFallback(conversationHistory, apiKey, selectedModel);
             typingElem.remove();
 
@@ -159,11 +159,11 @@ document.addEventListener('DOMContentLoaded', () => {
     async function fetchWithFallback(contents, key, primaryModel) {
         const fallbackModels = [
             primaryModel,
-            'gemini-2.5-flash',
+            'gemini-3.5-flash-lite',
             'gemini-2.0-flash',
-            'gemini-1.5-flash-latest',
-            'gemini-1.5-pro',
-            'gemini-pro'
+            'gemini-1.5-flash',
+            'gemini-1.5-flash-8b',
+            'gemini-1.5-pro'
         ];
 
         // Unique candidate models list
@@ -180,9 +180,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return res;
             } catch (err) {
                 lastError = err;
-                // If model not found or unsupported, continue to next model
-                if (err.message.includes('not found') || err.message.includes('404') || err.message.includes('not supported')) {
-                    console.warn(`Model ${model} failed, trying next fallback...`);
+                // If model unavailable, not found or unsupported, continue to next model
+                if (err.message.includes('not found') || err.message.includes('no longer available') || err.message.includes('404') || err.message.includes('not supported')) {
+                    console.warn(`Model ${model} failed (${err.message}), trying next fallback...`);
                     continue;
                 } else {
                     // For invalid API key or network error, stop early
