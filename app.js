@@ -1,7 +1,7 @@
 ﻿// Firebase Module Imports via CDN
 const fbCDN = "https://www.gstatic.com/firebasejs/10.12.0/";
 const { initializeApp } = await import(fbCDN + "firebase-app.js");
-const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(fbCDN + "firebase-auth.js");
+const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } = await import(fbCDN + "firebase-auth.js");
 const { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs } = await import(fbCDN + "firebase-firestore.js");
 
 // Firebase Configuration
@@ -53,6 +53,10 @@ function loadLocalData() {
 
 // Auth State Observer
 if (auth) {
+    getRedirectResult(auth).catch((err) => {
+        console.warn("Redirect result notice:", err);
+    });
+
     onAuthStateChanged(auth, async (user) => {
         const authBtn = document.getElementById("auth-btn");
         const adminBtn = document.getElementById("admin-btn");
@@ -115,15 +119,28 @@ function updateBadge() {
     }
 }
 
+// Perform Login with Popup + Redirect Fallback
+async function performSignIn() {
+    if (!auth) return alert("Firebase Auth unavailable");
+    try {
+        await signInWithPopup(auth, provider);
+    } catch (err) {
+        if (err.code === "auth/popup-blocked" || err.message?.includes("popup-blocked")) {
+            console.warn("Popup blocked by browser. Retrying with redirect...");
+            await signInWithRedirect(auth, provider);
+        } else {
+            console.warn("Sign in notice:", err);
+            alert("Sign in notice: " + (err.message || "Login failed"));
+        }
+    }
+}
+
 // Auth Button Click
 document.getElementById("auth-btn").onclick = () => {
-    if (!auth) return alert("Firebase Auth unavailable");
     if (currentUser) {
         signOut(auth);
     } else {
-        signInWithPopup(auth, provider).catch(err => {
-            alert("Sign in notice: " + err.message);
-        });
+        performSignIn();
     }
 };
 
