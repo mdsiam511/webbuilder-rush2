@@ -195,6 +195,7 @@ document.getElementById("build-btn").onclick = async () => {
         generatedHTML = code;
         document.getElementById("live-frame").srcdoc = generatedHTML;
         document.getElementById("code-viewer").value = generatedHTML;
+        document.getElementById("refine-section").classList.remove("hidden");
 
         // Increment count for free users
         if (!userData.isPro) {
@@ -381,4 +382,67 @@ document.getElementById("download-btn").onclick = () => {
     a.href = URL.createObjectURL(blob);
     a.download = "index.html";
     a.click();
+};
+
+// VIP Pro AI Chat Refinement Handler
+document.getElementById("refine-btn").onclick = async () => {
+    if (!currentUser) {
+        alert("ওয়েবসাইট আপডেট করতে প্রথমে সাইন ইন করুন!");
+        return;
+    }
+    if (!userData.isPro) {
+        document.getElementById("pro-modal").classList.remove("hidden");
+        return;
+    }
+    const refinePrompt = document.getElementById("refine-input").value.trim();
+    if (!refinePrompt) return alert("এআই-কে বলার জন্য আপনার পরিবর্তন বা নির্দেশনা লিখুন!");
+    if (!generatedHTML) return alert("প্রথমে একটি ওয়েবসাইট তৈরি করুন!");
+
+    const btn = document.getElementById("refine-btn");
+    const st = document.getElementById("status-msg");
+    const selectedModel = document.getElementById("model-select").value;
+
+    btn.disabled = true;
+    st.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 💬 VIP চ্যাট এআই সাইট আপডেট করছে...`;
+
+    try {
+        const updatedCode = await refineWebsiteWithGemini(generatedHTML, refinePrompt, selectedModel);
+        if (!updatedCode) throw new Error("সাইট আপডেট করা যায়নি।");
+
+        generatedHTML = updatedCode;
+        document.getElementById("live-frame").srcdoc = generatedHTML;
+        document.getElementById("code-viewer").value = generatedHTML;
+        document.getElementById("refine-input").value = "";
+        st.innerHTML = `<span style="color: #f59e0b;"><i class="fa-solid fa-circle-check"></i> ✅ VIP AI চ্যাট দ্বারা সাইট আপডেট সফল!</span>`;
+    } catch (e) {
+        st.innerHTML = `<span style="color: #ef4444;"><i class="fa-solid fa-circle-xmark"></i> ❌ ${e.message}</span>`;
+    } finally {
+        btn.disabled = false;
+    }
+};
+
+async function refineWebsiteWithGemini(currentHTML, instruction, chosenModel) {
+    const apiKey = "AIzaSyCIiYS8DX-4h_oxF06rcAGAmxnoKctV84c";
+    const sys = "You are an expert web developer. The user has an existing HTML website and wants to modify/refine it based on their instructions. Return ONLY the complete updated raw HTML starting with <!DOCTYPE html> and ending with </html>. Do not include markdown code block syntax (no ```html).";
+
+    const promptText = `${sys}\n\nExisting HTML Code:\n${currentHTML}\n\nUser Instruction: ${instruction}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${chosenModel || 'gemini-3.5-flash-lite'}:generateContent?key=${apiKey}`;
+
+    const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }]
+        })
+    });
+
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    let code = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    code = code.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+    return code;
 };
